@@ -8,6 +8,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .streaming import play, StreamError
+from .discovery import resolve, DiscoveryError
 DOMAIN='tv_control_center'
 PLATFORMS=['sensor','binary_sensor','button','switch']
 _LOGGER=logging.getLogger(__name__)
@@ -40,13 +41,16 @@ async def async_setup_entry(hass,entry):
             state=hass.states.get(d['tv'])
             if not state or state.state in ('off','unavailable','unknown','standby'):
                 runtime['status']='skipped'; return
-            credentials=await hass.async_add_executor_job(lambda:json.loads(pathlib.Path(hass.config.path('.tv_control_center_credentials.json')).read_text()))
-            await asyncio.wait_for(play(d,credentials,metrics), timeout=float(d['duration'])+90)
+            resolved=await resolve(hass,d)
+            credentials={}
+            if '_stream_source' not in resolved:
+                credentials=await hass.async_add_executor_job(lambda:json.loads(pathlib.Path(hass.config.path('.tv_control_center_credentials.json')).read_text()))
+            await asyncio.wait_for(play(resolved,credentials,metrics), timeout=float(d['duration'])+90)
             runtime['status']='completed'
         except asyncio.CancelledError:
             runtime['status']='stopped'; raise
         except Exception as exc:
-            runtime['status']='error'; runtime['error']=str(exc) if isinstance(exc,StreamError) else type(exc).__name__
+            runtime['status']='error'; runtime['error']=str(exc) if isinstance(exc,(StreamError,DiscoveryError)) else type(exc).__name__
             _LOGGER.error('TV Control Center failed: %s',runtime['error'])
         finally:
             outcome={'error':'failed','completed':'completed','stopped':'stopped','skipped':'skipped'}[runtime['status']]

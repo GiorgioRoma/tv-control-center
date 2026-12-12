@@ -10,13 +10,17 @@ class StreamError(RuntimeError):
 SERVICE='urn:schemas-upnp-org:service:AVTransport:1'
 async def play(d,credentials,metrics=None):
     if metrics is None: metrics={}
-    t0=time.monotonic(); tv=d['tv_ip']; nvr=d['nvr_ip']; duration=d['duration']
+    t0=time.monotonic(); tv=d['tv_ip']; duration=d['duration']
     # Validate numeric LAN addresses before constructing URLs.
-    socket.inet_aton(tv); socket.inet_aton(nvr)
+    socket.inet_aton(tv)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
         s.connect((tv,9197)); ip=s.getsockname()[0]
-    u=urllib.parse.quote(credentials['username'],safe=''); p=urllib.parse.quote(credentials['password'],safe='')
-    source=f'rtsp://{u}:{p}@{nvr}:554/h264Preview_{d["channel"]:02d}_sub'
+    source=d.get('_stream_source')
+    if not source:
+        nvr=d['nvr_ip']; socket.inet_aton(nvr)
+        u=urllib.parse.quote(credentials['username'],safe=''); p=urllib.parse.quote(credentials['password'],safe='')
+        source=f'rtsp://{u}:{p}@{nvr}:554/h264Preview_{d["channel"]:02d}_sub'
+    input_args=['-rtsp_transport','tcp'] if urllib.parse.urlsplit(source).scheme in ('rtsp','rtsps') else []
     with tempfile.TemporaryDirectory(prefix='tvcc-') as tmp:
         folder=pathlib.Path(tmp); proc=None; runner=None; started=False
         token=secrets.token_urlsafe(24)
@@ -51,7 +55,7 @@ async def play(d,credentials,metrics=None):
                 async with session.post(f'http://{tv}:9197/upnp/control/AVTransport1',data=body,headers={'Content-Type':'text/xml; charset="utf-8"','SOAPAction':f'"{SERVICE}#{action}"'}) as r:
                     return r.status,await r.text()
             try:
-                proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error','-rtsp_transport','tcp','-i',source,'-map','0:v:0','-an','-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+                proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error',*input_args,'-i',source,'-map','0:v:0','-an','-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
                 deadline=time.monotonic()+25
                 while len(await asyncio.to_thread(segments))<6:
                     if proc.returncode is not None or time.monotonic()>deadline: raise StreamError('buffer failed')

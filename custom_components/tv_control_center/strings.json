@@ -8,15 +8,22 @@
           "trigger": "Entità trigger",
           "from_state": "Stato precedente",
           "to_state": "Stato successivo",
-          "camera": "Telecamera HA (riferimento)",
+          "camera": "Telecamera",
           "tv": "Televisore",
+          "duration": "Durata (10–120 secondi)",
+          "enabled": "Scenario attivo",
+          "connection_mode": "Configurazione connessione"
+        },
+        "description": "Seleziona telecamera e TV. In modalità automatica il flusso video e l'indirizzo TV vengono recuperati da Home Assistant. Se necessario scegli Manuale (avanzato)."
+      },
+      "advanced": {
+        "title": "Connessione manuale",
+        "description": "Indirizzi e canale RTSP Reolink. La TV può essere spenta durante la configurazione.",
+        "data": {
           "tv_ip": "IP televisore",
           "nvr_ip": "IP NVR",
-          "channel": "Canale RTSP NVR (da 1 a 64)",
-          "duration": "Durata (10–120 secondi)",
-          "enabled": "Scenario attivo"
-        },
-        "description": "Seleziona le entità e specifica gli indirizzi IP e il canale RTSP. La telecamera HA è un riferimento: il video proviene dal canale NVR indicato."
+          "channel": "Canale RTSP NVR (1–64)"
+        }
       }
     },
     "error": {
@@ -24,7 +31,9 @@
       "same_state": "Gli stati devono essere diversi.",
       "invalid_ip": "Inserire un indirizzo IPv4 unicast valido.",
       "invalid_entity": "Selezionare una entità presente in Home Assistant.",
-      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera."
+      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera.",
+      "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
+      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554."
     }
   },
   "options": {
@@ -36,15 +45,22 @@
           "trigger": "Entità trigger",
           "from_state": "Stato precedente",
           "to_state": "Stato successivo",
-          "camera": "Telecamera HA (riferimento)",
+          "camera": "Telecamera",
           "tv": "Televisore",
+          "duration": "Durata (10–120 secondi)",
+          "enabled": "Scenario attivo",
+          "connection_mode": "Configurazione connessione"
+        },
+        "description": "Seleziona telecamera e TV. In modalità automatica il flusso video e l'indirizzo TV vengono recuperati da Home Assistant. Se necessario scegli Manuale (avanzato)."
+      },
+      "advanced": {
+        "title": "Connessione manuale",
+        "description": "Indirizzi e canale RTSP Reolink. La TV può essere spenta durante la configurazione.",
+        "data": {
           "tv_ip": "IP televisore",
           "nvr_ip": "IP NVR",
-          "channel": "Canale RTSP NVR (da 1 a 64)",
-          "duration": "Durata (10–120 secondi)",
-          "enabled": "Scenario attivo"
-        },
-        "description": "Seleziona le entità e specifica gli indirizzi IP e il canale RTSP. La telecamera HA è un riferimento: il video proviene dal canale NVR indicato."
+          "channel": "Canale RTSP NVR (1–64)"
+        }
       }
     },
     "error": {
@@ -52,7 +68,9 @@
       "same_state": "Gli stati devono essere diversi.",
       "invalid_ip": "Inserire un indirizzo IPv4 unicast valido.",
       "invalid_entity": "Selezionare una entità presente in Home Assistant.",
-      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera."
+      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera.",
+      "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
+      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554."
     }
   }
 }
