@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TV Control Center",
+        "data": {
+          "name": "Nome scenario",
+          "trigger": "Entità trigger",
+          "from_state": "Stato precedente",
+          "to_state": "Stato successivo",
+          "camera": "Telecamera HA (riferimento)",
+          "tv": "Televisore",
+          "tv_ip": "IP televisore",
+          "nvr_ip": "IP NVR",
+          "channel": "Canale RTSP NVR (da 1 a 64)",
+          "duration": "Durata (10–120 secondi)",
+          "enabled": "Scenario attivo"
+        },
+        "description": "Seleziona le entità e specifica gli indirizzi IP e il canale RTSP. La telecamera HA è un riferimento: il video proviene dal canale NVR indicato."
+      }
+    },
+    "error": {
+      "required_value": "Inserire un valore.",
+      "same_state": "Gli stati devono essere diversi.",
+      "invalid_ip": "Inserire un indirizzo IPv4 unicast valido.",
+      "invalid_entity": "Selezionare una entità presente in Home Assistant.",
+      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Scenario",
+        "data": {
+          "name": "Nome scenario",
+          "trigger": "Entità trigger",
+          "from_state": "Stato precedente",
+          "to_state": "Stato successivo",
+          "camera": "Telecamera HA (riferimento)",
+          "tv": "Televisore",
+          "tv_ip": "IP televisore",
+          "nvr_ip": "IP NVR",
+          "channel": "Canale RTSP NVR (da 1 a 64)",
+          "duration": "Durata (10–120 secondi)",
+          "enabled": "Scenario attivo"
+        },
+        "description": "Seleziona le entità e specifica gli indirizzi IP e il canale RTSP. La telecamera HA è un riferimento: il video proviene dal canale NVR indicato."
+      }
+    },
+    "error": {
+      "required_value": "Inserire un valore.",
+      "same_state": "Gli stati devono essere diversi.",
+      "invalid_ip": "Inserire un indirizzo IPv4 unicast valido.",
+      "invalid_entity": "Selezionare una entità presente in Home Assistant.",
+      "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera."
+    }
+  }
+}

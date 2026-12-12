@@ -1,0 +1,12 @@
+test:
+  name: Test scenario
+  description: Avvia manualmente uno scenario.
+  fields:
+    entry_id:
+      required: true
+      selector:
+        text:
+
+generate_dashboard:
+  name: Genera dashboard
+  description: Restituisce la configurazione YAML della dashboard nativa per gli scenari caricati.

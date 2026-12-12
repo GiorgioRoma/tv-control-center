@@ -1,0 +1,17 @@
+{
+  "domain": "tv_control_center",
+  "name": "TV Control Center",
+  "version": "0.2.0-alpha.2.rc8",
+  "config_flow": true,
+  "dependencies": [
+    "camera",
+    "media_player"
+  ],
+  "requirements": [],
+  "codeowners": [
+    "@GiorgioRoma"
+  ],
+  "iot_class": "local_push",
+  "documentation": "https://github.com/GiorgioRoma/tv-control-center",
+  "issue_tracker": "https://github.com/GiorgioRoma/tv-control-center/issues"
+}

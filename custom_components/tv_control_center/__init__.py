@@ -1,0 +1,90 @@
+import asyncio, logging, json, pathlib, time
+from homeassistant.helpers.storage import Store
+from .statistics import defaults, now, record
+import voluptuous as vol
+from homeassistant.core import callback, SupportsResponse
+from .dashboard_auto import refresh
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from .streaming import play, StreamError
+DOMAIN='tv_control_center'
+PLATFORMS=['sensor','binary_sensor','button','switch']
+_LOGGER=logging.getLogger(__name__)
+async def async_setup(hass,config):
+    hass.data.setdefault(DOMAIN,{})
+    async def test(call):
+        r=hass.data[DOMAIN].get(call.data['entry_id'])
+        if r: r['start']()
+    hass.services.async_register(DOMAIN,'test',test,schema=vol.Schema({vol.Required('entry_id'):str}))
+    async def dashboard(call):
+        return await refresh(hass)
+    hass.services.async_register(DOMAIN,'generate_dashboard',dashboard,schema=vol.Schema({}),supports_response=SupportsResponse.ONLY)
+    async def initial(event):
+        await refresh(hass)
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, initial)
+    return True
+async def async_setup_entry(hass,entry):
+    d={**entry.data,**entry.options}; runtime={'id':entry.entry_id,'task':None,'config':d,'status':'idle','error':None}
+    store=Store(hass,1,f'{DOMAIN}.{entry.entry_id}.statistics')
+    stats=defaults()
+    saved=await store.async_load()
+    if isinstance(saved,dict): stats.update({k:v for k,v in saved.items() if k in stats})
+    runtime['stats']=stats
+    signal=f'{DOMAIN}_{entry.entry_id}'
+    @callback
+    def notify(): async_dispatcher_send(hass,signal)
+    async def run():
+        t0=time.monotonic(); metrics=dict(buffer_seconds=None,first_segment_seconds=None,playing_seconds=None,stop_http=None)
+        try:
+            state=hass.states.get(d['tv'])
+            if not state or state.state in ('off','unavailable','unknown','standby'):
+                runtime['status']='skipped'; return
+            credentials=await hass.async_add_executor_job(lambda:json.loads(pathlib.Path(hass.config.path('.tv_control_center_credentials.json')).read_text()))
+            await asyncio.wait_for(play(d,credentials,metrics), timeout=float(d['duration'])+90)
+            runtime['status']='completed'
+        except asyncio.CancelledError:
+            runtime['status']='stopped'; raise
+        except Exception as exc:
+            runtime['status']='error'; runtime['error']=str(exc) if isinstance(exc,StreamError) else type(exc).__name__
+            _LOGGER.error('TV Control Center failed: %s',runtime['error'])
+        finally:
+            outcome={'error':'failed','completed':'completed','stopped':'stopped','skipped':'skipped'}[runtime['status']]
+            record(stats,outcome,metrics,time.monotonic()-t0)
+            store.async_delay_save(lambda:dict(stats),1)
+            notify()
+    @callback
+    def start():
+        if any(x['task'] and not x['task'].done() for x in hass.data[DOMAIN].values()): return
+        stats['attempts']+=1
+        stats['last_event']=now()
+        runtime['status']='starting'; runtime['error']=None
+        task=hass.async_create_task(run()); runtime['task']=task
+        task.add_done_callback(lambda _: notify()); notify()
+    async def stop():
+        task=runtime['task']
+        if task and not task.done():
+            if runtime.get('stopping'): return
+            runtime['stopping']=True
+            try:
+                task.cancel(); await asyncio.gather(task,return_exceptions=True)
+            finally: runtime['stopping']=False
+            runtime['status']='stopped'; notify()
+    @callback
+    def changed(event):
+        old=event.data.get('old_state'); new=event.data.get('new_state')
+        if d['enabled'] and old and new and old.state==d['from_state'] and new.state==d['to_state']: start()
+    runtime.update(start=start,stop=stop,notify=notify,store=store)
+    runtime['unsub']=async_track_state_change_event(hass,[d['trigger']],changed)
+    hass.data[DOMAIN][entry.entry_id]=runtime
+    entry.async_on_unload(entry.add_update_listener(reload_entry))
+    await hass.config_entries.async_forward_entry_setups(entry,PLATFORMS)
+    await refresh(hass)
+    return True
+async def reload_entry(hass,entry): await hass.config_entries.async_reload(entry.entry_id)
+async def async_unload_entry(hass,entry):
+    if not await hass.config_entries.async_unload_platforms(entry,PLATFORMS): return False
+    r=hass.data[DOMAIN].pop(entry.entry_id); r['unsub'](); await r['stop']()
+    await r['store'].async_save(dict(r['stats']))
+    await refresh(hass)
+    return True

@@ -1,0 +1,133 @@
+import asyncio, tempfile, pathlib, socket, html, urllib.parse, secrets, time
+import logging
+_LOGGER = logging.getLogger(__name__)
+import aiohttp
+from aiohttp import web
+import xml.etree.ElementTree as ET
+class StreamError(RuntimeError):
+    pass
+
+SERVICE='urn:schemas-upnp-org:service:AVTransport:1'
+async def play(d,credentials,metrics=None):
+    if metrics is None: metrics={}
+    t0=time.monotonic(); tv=d['tv_ip']; nvr=d['nvr_ip']; duration=d['duration']
+    # Validate numeric LAN addresses before constructing URLs.
+    socket.inet_aton(tv); socket.inet_aton(nvr)
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
+        s.connect((tv,9197)); ip=s.getsockname()[0]
+    u=urllib.parse.quote(credentials['username'],safe=''); p=urllib.parse.quote(credentials['password'],safe='')
+    source=f'rtsp://{u}:{p}@{nvr}:554/h264Preview_{d["channel"]:02d}_sub'
+    with tempfile.TemporaryDirectory(prefix='tvcc-') as tmp:
+        folder=pathlib.Path(tmp); proc=None; runner=None; started=False
+        token=secrets.token_urlsafe(24)
+        def segments(): return sorted(folder.glob('segment_*.ts'))
+        async def stream(request):
+            if request.remote!=tv: raise web.HTTPForbidden()
+            response=web.StreamResponse(headers={'Content-Type':'video/mpeg','transferMode.dlna.org':'Streaming','Connection':'close'})
+            response.force_close(); await response.prepare(request)
+            if request.method=='HEAD': return response
+            cursor=-1; first=True
+            try:
+                while proc.returncode is None:
+                    files=await asyncio.to_thread(segments)
+                    if cursor<0 and files: files=files[-3:]
+                    for f in files:
+                        num=int(f.stem.split('_')[-1])
+                        if num<=cursor: continue
+                        if cursor>=0 and num!=cursor+1: return response
+                        try: data=await asyncio.to_thread(f.read_bytes)
+                        except FileNotFoundError: return response
+                        await asyncio.wait_for(response.write(data),10); cursor=num
+                        if first:
+                            if metrics.get("first_segment_seconds") is None: metrics["first_segment_seconds"]=round(time.monotonic()-t0,2)
+                            _LOGGER.info("TVCC first segment sent after %.2fs",time.monotonic()-t0); first=False
+                    await asyncio.sleep(.05)
+            except (OSError,asyncio.TimeoutError): pass
+            return response
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
+            async def soap(action,params={}):
+                args='<InstanceID>0</InstanceID>'+''.join(f'<{k}>{html.escape(str(v))}</{k}>' for k,v in params.items())
+                body=f'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:{action} xmlns:u="{SERVICE}">{args}</u:{action}></s:Body></s:Envelope>'
+                async with session.post(f'http://{tv}:9197/upnp/control/AVTransport1',data=body,headers={'Content-Type':'text/xml; charset="utf-8"','SOAPAction':f'"{SERVICE}#{action}"'}) as r:
+                    return r.status,await r.text()
+            try:
+                proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error','-rtsp_transport','tcp','-i',source,'-map','0:v:0','-an','-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+                deadline=time.monotonic()+25
+                while len(await asyncio.to_thread(segments))<6:
+                    if proc.returncode is not None or time.monotonic()>deadline: raise StreamError('buffer failed')
+                    await asyncio.sleep(.1)
+                metrics["buffer_seconds"]=round(time.monotonic()-t0,2)
+                _LOGGER.info("TVCC buffer ready after %.2fs",time.monotonic()-t0)
+                app=web.Application(); app.router.add_get('/'+token+'/live.ts',stream)
+                runner=web.AppRunner(app,access_log=None,shutdown_timeout=2); await runner.setup()
+                site=web.TCPSite(runner,ip,0); await site.start(); port=runner.addresses[0][1]
+                url=f'http://{ip}:{port}/{token}/live.ts'
+                didl=f'<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"><item id="1" parentID="0" restricted="1"><dc:title>TV Control Center</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo="http-get:*:video/mpeg:*">{url}</res></item></DIDL-Lite>'
+                started=True  # A timed-out request may still have reached the TV.
+                status,_=await soap('SetAVTransportURI',{'CurrentURI':url,'CurrentURIMetaData':didl})
+                if status!=200: raise StreamError('Set URI failed')
+                _LOGGER.info("TVCC URI accepted after %.2fs",time.monotonic()-t0)
+                started=True; deadline=time.monotonic()+30; plays=0; last=0; playing=False
+                while time.monotonic()<deadline:
+                    status,body=await soap('GetTransportInfo')
+                    if status!=200: raise StreamError('TV transport HTTP error')
+                    root=ET.fromstring(body)
+                    fields={x.tag.split('}')[-1]:x.text for x in root.iter()}; state=fields.get('CurrentTransportState')
+                    if fields.get('CurrentTransportStatus')=='ERROR_OCCURRED': raise StreamError('TV playback error')
+                    if state=='PLAYING': playing=True; break
+                    if state in ('STOPPED','PAUSED_PLAYBACK') and plays<2 and time.monotonic()-last>2:
+                        await asyncio.sleep(1); await soap('Play',{'Speed':1}); plays+=1; last=time.monotonic()
+                    await asyncio.sleep(.3)
+                if not playing: raise StreamError('TV startup timeout')
+                metrics["playing_seconds"]=round(time.monotonic()-t0,2)
+                _LOGGER.info("TVCC PLAYING after %.2fs; requested duration %ss",time.monotonic()-t0,duration)
+                end=time.monotonic()+duration
+                last_segment=None; last_progress=time.monotonic(); failures=0
+                while time.monotonic()<end:
+                    await asyncio.sleep(min(1,max(0,end-time.monotonic())))
+                    if proc.returncode is not None: raise StreamError('FFmpeg exited during playback')
+                    files=await asyncio.to_thread(segments)
+                    newest=files[-1].name if files else None
+                    if newest!=last_segment:
+                        last_segment=newest; last_progress=time.monotonic()
+                    if time.monotonic()-last_progress>8: raise StreamError('Video segment stall')
+                    if time.monotonic()>=end: break
+                    try:
+                        status,body=await soap('GetTransportInfo')
+                        if status!=200: raise ValueError('HTTP')
+                        fields={x.tag.split('}')[-1]:x.text for x in ET.fromstring(body).iter()}
+                        if fields.get('CurrentTransportStatus')=='ERROR_OCCURRED': raise StreamError('TV playback error')
+                        if fields.get('CurrentTransportState')!='PLAYING': failures+=1
+                        else: failures=0
+                    except (aiohttp.ClientError,asyncio.TimeoutError,ET.ParseError,ValueError): failures+=1
+                    if failures>=3: raise StreamError('TV playback interrupted or unreachable')
+            finally:
+                async def cleanup():
+                    try:
+                        if started:
+                            for attempt in range(2):
+                                try:
+                                    status,_=await soap('Stop')
+                                    metrics['stop_http']=status
+                                    if status==200: break
+                                except (aiohttp.ClientError,asyncio.TimeoutError): pass
+                                if attempt==0: await asyncio.sleep(.5)
+                    finally:
+                        try:
+                            if proc and proc.returncode is None:
+                                try: proc.terminate()
+                                except ProcessLookupError: pass
+                                try: await asyncio.wait_for(proc.wait(),3)
+                                except asyncio.TimeoutError:
+                                    try: proc.kill()
+                                    except ProcessLookupError: pass
+                                    await asyncio.wait_for(proc.wait(),3)
+                        finally:
+                            if runner: await runner.cleanup()
+                cleanup_task=asyncio.create_task(cleanup())
+                try: await asyncio.shield(cleanup_task)
+                except asyncio.CancelledError:
+                    await cleanup_task
+                    raise
+            if started and metrics.get('stop_http')!=200:
+                raise StreamError('TV Stop not confirmed')

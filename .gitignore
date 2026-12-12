@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.tv_control_center_credentials.json
+credentials.json
