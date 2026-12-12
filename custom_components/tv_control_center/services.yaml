@@ -19,3 +19,16 @@ verify_configuration:
       required: true
       selector:
         text:
+
+export_errors:
+  name: Esporta registro errori
+  description: Restituisce JSON, TXT e link GitHub precompilato. Non invia dati.
+  fields:
+    entry_id:
+      required: true
+      selector:
+        text:
+    error_id:
+      required: false
+      selector:
+        text:

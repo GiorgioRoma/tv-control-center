@@ -6,6 +6,7 @@ DOMAIN = 'tv_control_center'
 GROUPS = (
     ('Controlli', ('enabled','busy','status','start','stop','verify')),
     ('Diagnostica', ('verification','error','buffer_seconds','first_segment_seconds','playing_seconds','session_seconds','stop_http')),
+    ('Registro errori', ('error_registry',)),
     ('Statistiche', ('attempts','completed','failed','stopped','skipped','success_rate','last_event','last_success')),
 )
 DOMAINS = {'enabled':'switch','busy':'binary_sensor','start':'button','stop':'button','verify':'button'}
@@ -25,6 +26,10 @@ def build_dashboard(scenarios, lookup):
                     missing.append(f'{entry_id}_{key}')
             if entities:
                 children.append({'type':'entities','title':title,'show_header_toggle':False,'entities':entities})
+        registry_id=lookup('sensor',f'{entry_id}_error_registry')
+        if registry_id:
+            template="{% set errors = state_attr('"+registry_id+"','ultimi_errori') or [] %}\\n{% for e in errors %}\\n- **{{ e.code }}** · {{ e.version }} · {{ e.count }} occorrenze\\n{% endfor %}\\n{% set link = state_attr('"+registry_id+"','github_issue_url') %}\\n{% if link %}[Segnala ultimo errore su GitHub]({{ link }}){% else %}Nessun errore registrato.{% endif %}"
+            children.append({'type':'markdown','title':'Segnalazioni locali','content':template.replace('\\\\n','\\n')})
         if children:
             cards.append({'type':'vertical-stack','cards':[{'type':'markdown','content':'## '+config['name'].replace('\n',' ')}, *children]})
     if not cards:

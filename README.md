@@ -1,14 +1,17 @@
 # TV Control Center
 
-Alpha 2 RC11 (0.2.0-alpha.2.rc11) — experimental Home Assistant integration.
+Alpha 2 RC12 (0.2.0-alpha.2.rc12) — experimental Home Assistant integration.
 
 ## HACS
 Add `GiorgioRoma/tv-control-center` as a custom Integration repository, download main, and restart Home Assistant. Back up before upgrading. Existing scenario entries remain intact.
 
-## RC11
+## RC12
 Select the camera and Samsung TV directly. Automatic mode uses the Home Assistant camera stream source and Samsung config entry host, resolves the address again on every playback and checks the camera TCP port during configuration. It does not store stream URLs or credentials in scenario configuration. Manual advanced mode supports explicit IPv4 TV/NVR addresses and Reolink RTSP channel (1–64). Existing scenarios without a connection mode attempt automatic discovery first and fall back to their saved manual configuration. Edit and save the scenario to choose a mode explicitly. TVs may be off during configuration, so TV network reachability is checked by existing DLNA playback requests, not required at setup.
 
 Requires FFmpeg with libx264. Manual mode requires `/config/.tv_control_center_credentials.json` with `username` and `password`, mode 0600. Automatic mode uses the camera integration's stream URL. Never commit credentials. FFmpeg input URL may be visible to privileged local process inspection. One TV and camera per scenario. `tv_control_center.generate_dashboard` produces Lovelace YAML. Local HA branding is included; HACS icon may differ. Alpha: live HA compatibility and playback need testing.
 
 ## Connection diagnostics
 Use the scenario button Verifica configurazione or the response action `tv_control_center.verify_configuration`. Read-only checks cover FFmpeg presence, endpoint resolution, TCP connectivity and Samsung-compatible AVTransport GetTransportInfo. No playback command is sent. The verification sensor shows the detected host and timings locally. Downloadable HA diagnostics omit network addresses, identifiers and credentials. TCP connectivity is not proof of video decoding. Automatic TV discovery currently supports Samsung only; other DLNA devices are not certified. Real-device tests are required.
+
+## Local error reporting (ER1–ER7)
+Errors are grouped by exact integration version and stable error code, with a maximum of 100 distinct groups per scenario. Unknown exception text, URLs, credentials, device names, network addresses and frame locals are never recorded by the registry. Only known internal file names and line numbers are retained. The registry persists in HA storage. Download HA diagnostics for JSON, or call `tv_control_center.export_errors` with `entry_id` and optional `error_id` for JSON, TXT and a prefilled GitHub issue link. The generated dashboard lists recent groups and links the latest error. No cloud gateway, telemetry, token or automatic issue submission. The user must review and submit using GitHub. Source build ID plus version identify the release; the corresponding commit is documented in Git history. Earlier errors are not reconstructed. HA runtime tests remain required.

@@ -2,9 +2,10 @@ from homeassistant.components.sensor import SensorEntity
 from .entity import ScenarioEntity
 from . import DOMAIN
 from .statistics import success_rate
+from .error_reporting import export,issue_link
 async def async_setup_entry(hass,entry,async_add_entities):
     r=hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([Status(entry,r,'status','Stato scenario','mdi:television'),Error(entry,r,'error','Ultimo errore','mdi:alert-circle-outline'),Verification(entry,r,'verification','Verifica connessione','mdi:lan-check')]+[Statistic(entry,r,key,name,unit) for key,name,unit in FIELDS])
+    async_add_entities([Status(entry,r,'status','Stato scenario','mdi:television'),Error(entry,r,'error','Ultimo errore','mdi:alert-circle-outline'),Verification(entry,r,'verification','Verifica connessione','mdi:lan-check'),ErrorRegistry(entry,r,'error_registry','Registro errori','mdi:bug-outline')]+[Statistic(entry,r,key,name,unit) for key,name,unit in FIELDS])
 class Status(ScenarioEntity,SensorEntity):
     @property
     def native_value(self): return self.runtime['status']
@@ -30,3 +31,11 @@ class Verification(ScenarioEntity,SensorEntity):
     def extra_state_attributes(self):
         report=self.runtime.get('verification',{})
         return {**report.get('controlli',{}),**report.get('dettagli',{})}
+
+class ErrorRegistry(ScenarioEntity,SensorEntity):
+    @property
+    def native_value(self): return sum(x['count'] for x in self.runtime['errors'].values())
+    @property
+    def extra_state_attributes(self):
+        rows=export(self.runtime['errors'])
+        return {'errori_distinti':len(rows),'ultimi_errori':[{k:r[k] for k in ('id','version','code','count','last_seen')} for r in rows[:10]],'ultimo_errore':rows[0]['code'] if rows else None,'github_issue_url':issue_link(rows[0]) if rows else None}

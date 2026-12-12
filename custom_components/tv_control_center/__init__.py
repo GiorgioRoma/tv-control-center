@@ -10,6 +10,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .streaming import play, StreamError
 from .discovery import resolve, DiscoveryError
 from .verification import verify
+from .error_reporting import add_exception, add_verification, report
+from homeassistant.const import __version__ as HA_VERSION
 DOMAIN='tv_control_center'
 PLATFORMS=['sensor','binary_sensor','button','switch']
 _LOGGER=logging.getLogger(__name__)
@@ -25,6 +27,13 @@ async def async_setup(hass,config):
         if runtime is None: raise HomeAssistantError('Scenario non trovato')
         return await runtime['verify']()
     hass.services.async_register(DOMAIN,'verify_configuration',verify_service,schema=vol.Schema({vol.Required('entry_id'):str}),supports_response=SupportsResponse.ONLY)
+    async def error_report(call):
+        from homeassistant.exceptions import HomeAssistantError
+        runtime=hass.data[DOMAIN].get(call.data['entry_id'])
+        if runtime is None: raise HomeAssistantError('Scenario non trovato')
+        try: return report(runtime['errors'],call.data.get('error_id'))
+        except ValueError: raise HomeAssistantError('Errore non trovato') from None
+    hass.services.async_register(DOMAIN,'export_errors',error_report,schema=vol.Schema({vol.Required('entry_id'):str,vol.Optional('error_id'):str}),supports_response=SupportsResponse.ONLY)
     async def dashboard(call):
         return await refresh(hass)
     hass.services.async_register(DOMAIN,'generate_dashboard',dashboard,schema=vol.Schema({}),supports_response=SupportsResponse.ONLY)
@@ -39,6 +48,12 @@ async def async_setup_entry(hass,entry):
     saved=await store.async_load()
     if isinstance(saved,dict): stats.update({k:v for k,v in saved.items() if k in stats})
     runtime['stats']=stats
+    error_store=Store(hass,1,f'{DOMAIN}.{entry.entry_id}.errors')
+    errors=await error_store.async_load()
+    runtime['errors']=errors if isinstance(errors,dict) else {}
+    runtime['error_store']=error_store
+    def persist_errors():
+        error_store.async_delay_save(lambda:dict(runtime['errors']),1)
     signal=f'{DOMAIN}_{entry.entry_id}'
     @callback
     def notify(): async_dispatcher_send(hass,signal)
@@ -51,6 +66,10 @@ async def async_setup_entry(hass,entry):
             except Exception:
                 runtime['verification']={'esito':'errore','controlli':{},'dettagli':{'messaggio':'Verifica non completata'}}
             finally: notify()
+            try:
+                add_verification(runtime['errors'],runtime['verification'],HA_VERSION,d.get('connection_mode','legacy')); persist_errors()
+            except Exception: _LOGGER.warning('Error registry update failed')
+            notify()
             return runtime['verification']
     runtime['verify']=verify_scenario
     async def run():
@@ -70,6 +89,9 @@ async def async_setup_entry(hass,entry):
         except Exception as exc:
             runtime['status']='error'; runtime['error']=str(exc) if isinstance(exc,(StreamError,DiscoveryError)) else type(exc).__name__
             _LOGGER.error('TV Control Center failed: %s',runtime['error'])
+            try:
+                add_exception(runtime['errors'],exc,HA_VERSION,metrics,d.get('connection_mode','legacy')); persist_errors()
+            except Exception: _LOGGER.warning('Error registry update failed')
         finally:
             outcome={'error':'failed','completed':'completed','stopped':'stopped','skipped':'skipped'}[runtime['status']]
             record(stats,outcome,metrics,time.monotonic()-t0)
@@ -108,5 +130,6 @@ async def async_unload_entry(hass,entry):
     if not await hass.config_entries.async_unload_platforms(entry,PLATFORMS): return False
     r=hass.data[DOMAIN].pop(entry.entry_id); r['unsub'](); await r['stop']()
     await r['store'].async_save(dict(r['stats']))
+    await r['error_store'].async_save(dict(r['errors']))
     await refresh(hass)
     return True
