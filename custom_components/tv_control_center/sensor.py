@@ -4,7 +4,7 @@ from . import DOMAIN
 from .statistics import success_rate
 async def async_setup_entry(hass,entry,async_add_entities):
     r=hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([Status(entry,r,'status','Stato scenario','mdi:television'),Error(entry,r,'error','Ultimo errore','mdi:alert-circle-outline')]+[Statistic(entry,r,key,name,unit) for key,name,unit in FIELDS])
+    async_add_entities([Status(entry,r,'status','Stato scenario','mdi:television'),Error(entry,r,'error','Ultimo errore','mdi:alert-circle-outline'),Verification(entry,r,'verification','Verifica connessione','mdi:lan-check')]+[Statistic(entry,r,key,name,unit) for key,name,unit in FIELDS])
 class Status(ScenarioEntity,SensorEntity):
     @property
     def native_value(self): return self.runtime['status']
@@ -22,3 +22,11 @@ class Statistic(ScenarioEntity,SensorEntity):
     def native_value(self):
         stats=self.runtime['stats']
         return success_rate(stats) if self.key=='success_rate' else stats.get(self.key)
+
+class Verification(ScenarioEntity,SensorEntity):
+    @property
+    def native_value(self): return self.runtime.get('verification',{}).get('esito','non eseguita')
+    @property
+    def extra_state_attributes(self):
+        report=self.runtime.get('verification',{})
+        return {**report.get('controlli',{}),**report.get('dettagli',{})}

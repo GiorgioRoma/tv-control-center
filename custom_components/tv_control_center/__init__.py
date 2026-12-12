@@ -9,6 +9,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .streaming import play, StreamError
 from .discovery import resolve, DiscoveryError
+from .verification import verify
 DOMAIN='tv_control_center'
 PLATFORMS=['sensor','binary_sensor','button','switch']
 _LOGGER=logging.getLogger(__name__)
@@ -18,6 +19,12 @@ async def async_setup(hass,config):
         r=hass.data[DOMAIN].get(call.data['entry_id'])
         if r: r['start']()
     hass.services.async_register(DOMAIN,'test',test,schema=vol.Schema({vol.Required('entry_id'):str}))
+    async def verify_service(call):
+        from homeassistant.exceptions import HomeAssistantError
+        runtime=hass.data[DOMAIN].get(call.data['entry_id'])
+        if runtime is None: raise HomeAssistantError('Scenario non trovato')
+        return await runtime['verify']()
+    hass.services.async_register(DOMAIN,'verify_configuration',verify_service,schema=vol.Schema({vol.Required('entry_id'):str}),supports_response=SupportsResponse.ONLY)
     async def dashboard(call):
         return await refresh(hass)
     hass.services.async_register(DOMAIN,'generate_dashboard',dashboard,schema=vol.Schema({}),supports_response=SupportsResponse.ONLY)
@@ -35,6 +42,17 @@ async def async_setup_entry(hass,entry):
     signal=f'{DOMAIN}_{entry.entry_id}'
     @callback
     def notify(): async_dispatcher_send(hass,signal)
+    verification_lock=asyncio.Lock()
+    async def verify_scenario():
+        async with verification_lock:
+            runtime['verification']={'esito':'in corso','controlli':{},'dettagli':{}}; notify()
+            try:
+                runtime['verification']=await asyncio.wait_for(verify(hass,dict(d)),30)
+            except Exception:
+                runtime['verification']={'esito':'errore','controlli':{},'dettagli':{'messaggio':'Verifica non completata'}}
+            finally: notify()
+            return runtime['verification']
+    runtime['verify']=verify_scenario
     async def run():
         t0=time.monotonic(); metrics=dict(buffer_seconds=None,first_segment_seconds=None,playing_seconds=None,stop_http=None)
         try:

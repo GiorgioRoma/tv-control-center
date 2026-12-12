@@ -4,11 +4,11 @@ from homeassistant.helpers import entity_registry as er
 
 DOMAIN = 'tv_control_center'
 GROUPS = (
-    ('Controlli', ('enabled','busy','status','start','stop')),
-    ('Diagnostica', ('error','buffer_seconds','first_segment_seconds','playing_seconds','session_seconds','stop_http')),
+    ('Controlli', ('enabled','busy','status','start','stop','verify')),
+    ('Diagnostica', ('verification','error','buffer_seconds','first_segment_seconds','playing_seconds','session_seconds','stop_http')),
     ('Statistiche', ('attempts','completed','failed','stopped','skipped','success_rate','last_event','last_success')),
 )
-DOMAINS = {'enabled':'switch','busy':'binary_sensor','start':'button','stop':'button'}
+DOMAINS = {'enabled':'switch','busy':'binary_sensor','start':'button','stop':'button','verify':'button'}
 
 def build_dashboard(scenarios, lookup):
     cards = []

@@ -10,3 +10,12 @@ test:
 generate_dashboard:
   name: Genera dashboard
   description: Restituisce la configurazione YAML della dashboard nativa per gli scenari caricati.
+
+verify_configuration:
+  name: Verifica configurazione
+  description: Controlla la connessione senza avviare lo streaming e restituisce il risultato.
+  fields:
+    entry_id:
+      required: true
+      selector:
+        text:
