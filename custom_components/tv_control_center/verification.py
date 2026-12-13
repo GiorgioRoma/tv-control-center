@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 import aiohttp
 from .discovery import resolve, reachable
+from .dlna import discover, DLNAError
 
 SERVICE='urn:schemas-upnp-org:service:AVTransport:1'
 
@@ -53,15 +54,24 @@ async def verify(hass, config):
         details['latenza_tcp_video_ms']=round((time.monotonic()-t)*1000)
     async def television():
         t=time.monotonic()
-        checks['porta_dlna']=await reachable(resolved['tv_ip'],9197)
+        try: endpoint=await discover(resolved['tv_ip'],resolved.get('_samsung',False))
+        except DLNAError:
+            checks['porta_dlna']=False; checks['avtransport']=False
+            return
+        details['marca_tv']=endpoint.manufacturer or resolved.get('_manufacturer','')
+        details['modello_tv']=endpoint.model or resolved.get('_model','')
+        details['endpoint_rilevato']=endpoint.discovered
+        details['motore']='dlna'
+        details['porta_avtransport']=urlsplit(endpoint.url).port or 80
+        checks['porta_dlna']=await reachable(resolved['tv_ip'],details['porta_avtransport'])
         details['latenza_tcp_tv_ms']=round((time.monotonic()-t)*1000)
         if not checks['porta_dlna']:
             checks['avtransport']=False
             return
-        body=f'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:GetTransportInfo xmlns:u="{SERVICE}"><InstanceID>0</InstanceID></u:GetTransportInfo></s:Body></s:Envelope>'
+        body=f'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:GetTransportInfo xmlns:u="{endpoint.service}"><InstanceID>0</InstanceID></u:GetTransportInfo></s:Body></s:Envelope>'
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
-                async with session.post(f"http://{resolved['tv_ip']}:9197/upnp/control/AVTransport1",data=body,headers={'Content-Type':'text/xml; charset=utf-8','SOAPAction':f'"{SERVICE}#GetTransportInfo"'},allow_redirects=False) as response:
+                async with session.post(endpoint.url,data=body,headers={'Content-Type':'text/xml; charset=utf-8','SOAPAction':f'"{endpoint.service}#GetTransportInfo"'},allow_redirects=False) as response:
                     data=await response.content.read(65536)
                     fields={x.tag.split('}')[-1]:x.text for x in ET.fromstring(data).iter()}
                     state=fields.get('CurrentTransportState')

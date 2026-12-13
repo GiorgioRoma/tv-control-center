@@ -4,6 +4,7 @@ _LOGGER = logging.getLogger(__name__)
 import aiohttp
 from aiohttp import web
 import xml.etree.ElementTree as ET
+from .dlna import discover, DLNAError
 class StreamError(RuntimeError):
     pass
 
@@ -11,10 +12,13 @@ SERVICE='urn:schemas-upnp-org:service:AVTransport:1'
 async def play(d,credentials,metrics=None):
     if metrics is None: metrics={}
     t0=time.monotonic(); tv=d['tv_ip']; duration=d['duration']
+    try: endpoint=await discover(tv,d.get('_samsung',False))
+    except DLNAError: raise StreamError('AVTransport discovery failed') from None
+    service=endpoint.service
     # Validate numeric LAN addresses before constructing URLs.
     socket.inet_aton(tv)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
-        s.connect((tv,9197)); ip=s.getsockname()[0]
+        s.connect((tv,urllib.parse.urlsplit(endpoint.url).port or 80)); ip=s.getsockname()[0]
     source=d.get('_stream_source')
     if not source:
         nvr=d['nvr_ip']; socket.inet_aton(nvr)
@@ -51,8 +55,8 @@ async def play(d,credentials,metrics=None):
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
             async def soap(action,params={}):
                 args='<InstanceID>0</InstanceID>'+''.join(f'<{k}>{html.escape(str(v))}</{k}>' for k,v in params.items())
-                body=f'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:{action} xmlns:u="{SERVICE}">{args}</u:{action}></s:Body></s:Envelope>'
-                async with session.post(f'http://{tv}:9197/upnp/control/AVTransport1',data=body,headers={'Content-Type':'text/xml; charset="utf-8"','SOAPAction':f'"{SERVICE}#{action}"'}) as r:
+                body=f'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:{action} xmlns:u="{service}">{args}</u:{action}></s:Body></s:Envelope>'
+                async with session.post(endpoint.url,data=body,allow_redirects=False,headers={'Content-Type':'text/xml; charset="utf-8"','SOAPAction':f'"{service}#{action}"'}) as r:
                     return r.status,await r.text()
             try:
                 proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error',*input_args,'-i',source,'-map','0:v:0','-an','-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)

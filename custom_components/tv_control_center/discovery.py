@@ -31,13 +31,22 @@ async def reachable(host,port):
 async def resolve(hass,config,check=False):
     result=dict(config)
     mode=config.get('connection_mode','legacy')
+    entity=er.async_get(hass).async_get(config['tv'])
+    result['_samsung']=bool(entity and entity.platform=='samsungtv')
+    if entity and entity.device_id:
+        from homeassistant.helpers import device_registry as dr
+        device=dr.async_get(hass).async_get(entity.device_id)
+        if device:
+            result['_manufacturer']=device.manufacturer or ''
+            result['_model']=device.model or ''
+            result['_samsung']=result['_samsung'] or result['_manufacturer'].casefold()=='samsung'
     if mode!='manual':
         try:
             entity=er.async_get(hass).async_get(config['tv'])
-            if not entity or entity.platform!='samsungtv' or not entity.config_entry_id: raise DiscoveryError('Samsung TV configuration unavailable')
+            if not entity or not entity.config_entry_id: raise DiscoveryError('TV configuration unavailable')
             entry=hass.config_entries.async_get_entry(entity.config_entry_id)
-            if not entry or entry.domain!='samsungtv': raise DiscoveryError('Samsung TV configuration unavailable')
-            result['tv_ip']=await address(entry.options.get('host') or entry.data.get('host'))
+            if not entry: raise DiscoveryError('TV configuration unavailable')
+            result['tv_ip']=await address(entry.options.get('host') or entry.data.get('host') or entry.options.get('ip_address') or entry.data.get('ip_address'))
             source=await asyncio.wait_for(async_get_stream_source(hass,config['camera']),10)
             parsed=urlsplit(source or '')
             ports={'rtsp':554,'rtsps':322,'rtmp':1935,'rtmps':443,'http':80,'https':443}
