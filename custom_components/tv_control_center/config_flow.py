@@ -27,6 +27,7 @@ def schema(d,manual=False):
         add('camera',selector.EntitySelector(selector.EntitySelectorConfig(domain='camera')))
         add('tvs',selector.EntitySelector(selector.EntitySelectorConfig(domain='media_player',multiple=True)))
         add('duration',number(10,120),30)
+        add('audio_enabled',bool,True)
         add('enabled',bool,True)
         add('connection_mode',selector.SelectSelector(selector.SelectSelectorConfig(options=[selector.SelectOptionDict(value='auto',label='Automatico'),selector.SelectOptionDict(value='manual',label='Manuale (avanzato)')])),'auto')
     return vol.Schema(fields)

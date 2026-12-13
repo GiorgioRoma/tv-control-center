@@ -1,6 +1,6 @@
 # TV Control Center
 
-Alpha 2 RC14 (0.2.0-alpha.2.rc14) — experimental Home Assistant integration.
+Alpha 2 RC15 (0.2.0-alpha.2.rc15) — experimental Home Assistant integration.
 
 ## HACS
 Add `GiorgioRoma/tv-control-center` as a custom Integration repository, download main, and restart Home Assistant. Back up before upgrading. Existing scenario entries remain intact.
@@ -21,3 +21,6 @@ SSDP MediaRenderer discovery and dynamic AVTransport v1/v2 control URL resolutio
 
 ## RC14: multiple TVs
 Select up to three TVs in a scenario. Existing single-TV entries retain their IDs and work without editing. Each active TV has its own FFmpeg/DLNA session and independent result; a failure does not cancel other TVs. Off/unavailable/unknown/standby TVs are skipped. Duplicate resolved IPs are rejected. Manual mode accepts comma-separated TV IPv4 addresses in the displayed order and a common NVR/channel. Scenario statistics count one event; partial failure counts as failed and timing metrics report the maximum across TVs. Stop cancels all sessions. The existing global no-overlap guard remains. Automatic verification reports each TV separately. Hardware load increases with the number of TVs; shared encoding is not implemented. Test on real TVs before production use.
+
+## RC15: camera audio
+Audio is enabled by default, including existing scenarios. Toggle Audio telecamera in scenario options to restore the previous video-only behavior. FFmpeg optionally maps the first audio track, encodes AAC-LC stereo at 48 kHz / 96 kbps and multiplexes audio with H.264 in MPEG-TS. A source without audio remains video-only. The same setting applies to all TVs in the scenario. Camera microphone and source audio must be enabled. Actual TV decoder compatibility and A/V sync require device testing. No two-way audio or microphone capture from the TV. Multi-camera selection is deferred to a future release.

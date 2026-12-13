@@ -5,6 +5,7 @@ import aiohttp
 from aiohttp import web
 import xml.etree.ElementTree as ET
 from .dlna import discover, DLNAError
+from .audio import audio_args
 class StreamError(RuntimeError):
     pass
 
@@ -59,7 +60,7 @@ async def play(d,credentials,metrics=None):
                 async with session.post(endpoint.url,data=body,allow_redirects=False,headers={'Content-Type':'text/xml; charset="utf-8"','SOAPAction':f'"{service}#{action}"'}) as r:
                     return r.status,await r.text()
             try:
-                proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error',*input_args,'-i',source,'-map','0:v:0','-an','-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+                proc=await asyncio.create_subprocess_exec('ffmpeg','-nostdin','-loglevel','error',*input_args,'-i',source,'-map','0:v:0',*audio_args(d.get('audio_enabled',True)),'-c:v','libx264','-threads','2','-preset','ultrafast','-tune','zerolatency','-profile:v','main','-pix_fmt','yuv420p','-r','24','-g','8','-keyint_min','8','-sc_threshold','0','-bf','0','-x264-params','repeat-headers=1:open-gop=0','-f','hls','-hls_time','0.333333','-hls_list_size','24','-hls_delete_threshold','16','-hls_flags','delete_segments+independent_segments+temp_file','-hls_segment_filename',str(folder/'segment_%08d.ts'),str(folder/'live.m3u8'),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
                 deadline=time.monotonic()+25
                 while len(await asyncio.to_thread(segments))<6:
                     if proc.returncode is not None or time.monotonic()>deadline: raise StreamError('buffer failed')

@@ -5,9 +5,9 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
-VERSION='0.2.0-alpha.2.rc14'
+VERSION='0.2.0-alpha.2.rc15'
 # Stable source build identifier (not a self-referential Git commit).
-BUILD='tvcc-rc14-multitv'
+BUILD='tvcc-rc15-audio'
 REPOSITORY='https://github.com/GiorgioRoma/tv-control-center'
 MAX_GROUPS=100
 CODES={
@@ -43,7 +43,7 @@ def classify(exc):
     return TYPES.get(type(exc).__name__,'UNEXPECTED_ERROR'),'internal'
 
 def safe_frames(exc):
-    allowed={'multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
+    allowed={'audio.py','multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
     frames=[]
     tb=exc.__traceback__
     while tb:

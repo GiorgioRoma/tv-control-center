@@ -12,9 +12,13 @@
           "duration": "Durata (10–120 secondi)",
           "enabled": "Scenario attivo",
           "connection_mode": "Configurazione connessione",
-          "tvs": "Televisori (da 1 a 3)"
+          "tvs": "Televisori (da 1 a 3)",
+          "audio_enabled": "Audio telecamera"
         },
-        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant."
+        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant.",
+        "data_description": {
+          "audio_enabled": "Riproduce l’audio ambientale se la sorgente contiene una traccia audio. Disattiva per il solo video."
+        }
       },
       "advanced": {
         "title": "Connessione manuale",
@@ -51,9 +55,13 @@
           "duration": "Durata (10–120 secondi)",
           "enabled": "Scenario attivo",
           "connection_mode": "Configurazione connessione",
-          "tvs": "Televisori (da 1 a 3)"
+          "tvs": "Televisori (da 1 a 3)",
+          "audio_enabled": "Audio telecamera"
         },
-        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant."
+        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant.",
+        "data_description": {
+          "audio_enabled": "Riproduce l’audio ambientale se la sorgente contiene una traccia audio. Disattiva per il solo video."
+        }
       },
       "advanced": {
         "title": "Connessione manuale",
