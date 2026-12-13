@@ -9,20 +9,20 @@
           "from_state": "Stato precedente",
           "to_state": "Stato successivo",
           "camera": "Telecamera",
-          "tv": "Televisore",
           "duration": "Durata (10–120 secondi)",
           "enabled": "Scenario attivo",
-          "connection_mode": "Configurazione connessione"
+          "connection_mode": "Configurazione connessione",
+          "tvs": "Televisori (da 1 a 3)"
         },
-        "description": "Seleziona telecamera e TV. In modalità automatica il flusso video e l'indirizzo TV vengono recuperati da Home Assistant. Se necessario scegli Manuale (avanzato)."
+        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant."
       },
       "advanced": {
         "title": "Connessione manuale",
-        "description": "Indirizzi e canale RTSP Reolink. La TV può essere spenta durante la configurazione.",
+        "description": "Inserisci gli IP nello stesso ordine: {tv_order}. La TV può essere spenta durante la configurazione.",
         "data": {
-          "tv_ip": "IP televisore",
           "nvr_ip": "IP NVR",
-          "channel": "Canale RTSP NVR (1–64)"
+          "channel": "Canale RTSP NVR (1–64)",
+          "tv_ips": "IP televisori separati da virgola"
         }
       }
     },
@@ -33,7 +33,9 @@
       "invalid_entity": "Selezionare una entità presente in Home Assistant.",
       "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera.",
       "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
-      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554."
+      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554.",
+      "invalid_tvs": "Seleziona da uno a tre televisori disponibili.",
+      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato."
     }
   },
   "options": {
@@ -46,20 +48,20 @@
           "from_state": "Stato precedente",
           "to_state": "Stato successivo",
           "camera": "Telecamera",
-          "tv": "Televisore",
           "duration": "Durata (10–120 secondi)",
           "enabled": "Scenario attivo",
-          "connection_mode": "Configurazione connessione"
+          "connection_mode": "Configurazione connessione",
+          "tvs": "Televisori (da 1 a 3)"
         },
-        "description": "Seleziona telecamera e TV. In modalità automatica il flusso video e l'indirizzo TV vengono recuperati da Home Assistant. Se necessario scegli Manuale (avanzato)."
+        "description": "Seleziona una telecamera e fino a tre televisori. In automatico gli indirizzi sono recuperati da Home Assistant."
       },
       "advanced": {
         "title": "Connessione manuale",
-        "description": "Indirizzi e canale RTSP Reolink. La TV può essere spenta durante la configurazione.",
+        "description": "Inserisci gli IP nello stesso ordine: {tv_order}. La TV può essere spenta durante la configurazione.",
         "data": {
-          "tv_ip": "IP televisore",
           "nvr_ip": "IP NVR",
-          "channel": "Canale RTSP NVR (1–64)"
+          "channel": "Canale RTSP NVR (1–64)",
+          "tv_ips": "IP televisori separati da virgola"
         }
       }
     },
@@ -70,7 +72,9 @@
       "invalid_entity": "Selezionare una entità presente in Home Assistant.",
       "invalid_trigger": "Il trigger deve essere diverso dalla TV e dalla telecamera.",
       "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
-      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554."
+      "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554.",
+      "invalid_tvs": "Seleziona da uno a tre televisori disponibili.",
+      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato."
     }
   }
 }

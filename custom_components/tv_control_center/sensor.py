@@ -9,6 +9,10 @@ async def async_setup_entry(hass,entry,async_add_entities):
 class Status(ScenarioEntity,SensorEntity):
     @property
     def native_value(self): return self.runtime['status']
+    @property
+    def extra_state_attributes(self):
+        from .multi_tv import targets
+        return {'televisori':targets(self.runtime['config']),'esiti_tv':self.runtime.get('tv_results',{})}
 class Error(ScenarioEntity,SensorEntity):
     @property
     def native_value(self): return self.runtime['error'] or 'Nessuno'
@@ -30,7 +34,7 @@ class Verification(ScenarioEntity,SensorEntity):
     @property
     def extra_state_attributes(self):
         report=self.runtime.get('verification',{})
-        return {**report.get('controlli',{}),**report.get('dettagli',{})}
+        return {**report.get('controlli',{}),**report.get('dettagli',{}),'esiti_tv':report.get('tv',{})}
 
 class ErrorRegistry(ScenarioEntity,SensorEntity):
     @property
