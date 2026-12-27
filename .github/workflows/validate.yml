@@ -22,6 +22,24 @@ jobs:
           sudo apt-get install -y ffmpeg
           HA_VERSION=$(python -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')
           python -m pip install "homeassistant==$HA_VERSION"
+          # HA installs integration-specific requirements at setup; the import smoke test
+          # runs outside its loader, so install the exact versions from its own manifests.
+          python - <<'PYTHON'
+          import homeassistant, json, pathlib, subprocess, sys
+          root = pathlib.Path(homeassistant.__file__).parent / "components"
+          pending = ["camera", "stream", "media_player"]
+          visited, requirements = set(), set()
+          while pending:
+              domain = pending.pop()
+              if domain in visited:
+                  continue
+              visited.add(domain)
+              manifest = json.loads((root / domain / "manifest.json").read_text())
+              requirements.update(manifest.get("requirements", []))
+              pending.extend(manifest.get("dependencies", []))
+          if requirements:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", *sorted(requirements)])
+          PYTHON
       - name: Validate code and run regression tests on real HA runtime
         run: |
           set -euo pipefail
