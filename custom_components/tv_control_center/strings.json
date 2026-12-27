@@ -39,7 +39,8 @@
       "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
       "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554.",
       "invalid_tvs": "Seleziona da uno a tre televisori disponibili.",
-      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato."
+      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato.",
+      "invalid_number": "Inserire un numero intero nell’intervallo indicato."
     }
   },
   "options": {
@@ -82,7 +83,8 @@
       "discovery_failed": "Rilevamento automatico non riuscito. Verifica la telecamera oppure scegli Manuale (avanzato).",
       "manual_unreachable": "NVR non raggiungibile sulla porta RTSP 554.",
       "invalid_tvs": "Seleziona da uno a tre televisori disponibili.",
-      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato."
+      "invalid_tv_ips": "Inserisci un IPv4 univoco per ciascun televisore, nell'ordine indicato.",
+      "invalid_number": "Inserire un numero intero nell’intervallo indicato."
     }
   }
 }

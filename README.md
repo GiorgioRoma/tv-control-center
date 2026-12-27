@@ -1,6 +1,6 @@
 # TV Control Center
 
-Alpha 2 RC15 (0.2.0-alpha.2.rc15) — experimental Home Assistant integration.
+Alpha 2 RC16 (0.2.0-alpha.2.rc16) — experimental Home Assistant integration.
 
 ## HACS
 Add `GiorgioRoma/tv-control-center` as a custom Integration repository, download main, and restart Home Assistant. Back up before upgrading. Existing scenario entries remain intact.
@@ -24,3 +24,24 @@ Select up to three TVs in a scenario. Existing single-TV entries retain their ID
 
 ## RC15: camera audio
 Audio is enabled by default, including existing scenarios. Toggle Audio telecamera in scenario options to restore the previous video-only behavior. FFmpeg optionally maps the first audio track, encodes AAC-LC stereo at 48 kHz / 96 kbps and multiplexes audio with H.264 in MPEG-TS. A source without audio remains video-only. The same setting applies to all TVs in the scenario. Camera microphone and source audio must be enabled. Actual TV decoder compatibility and A/V sync require device testing. No two-way audio or microphone capture from the TV. Multi-camera selection is deferred to a future release.
+
+
+## RC16: stabilization
+
+- Dashboard YAML is generated with real registered entity IDs and correctly formatted error Markdown. Updates are serialized and written atomically. The integration owns only `tv_control_center_dashboard.yaml`; it never rewrites users’ Lovelace configuration. To show it in the sidebar with YAML mode, merge this dashboard entry into your existing `lovelace: dashboards:` configuration and restart Home Assistant:
+
+  ```yaml
+  lovelace:
+    dashboards:
+      tv-control-center:
+        mode: yaml
+        title: TV Control Center
+        icon: mdi:television
+        show_in_sidebar: true
+        filename: tv_control_center_dashboard.yaml
+  ```
+
+- Separate scenarios can run simultaneously on distinct resolved TV addresses. An address already reserved by another session is rejected with a stable diagnostic code; reservations are released only after session cleanup. Each TV still has an independent FFmpeg worker and network session; size your HA host accordingly.
+- A supported AVTransport URL and transport state are captured before changing playback. After cleanup, restoration of playing, paused or stopped DLNA media is best-effort, without recording the previous URL or metadata. HDMI, tuner, apps, exact playback position and proprietary source restoration are not guaranteed. If the reported media URI changes during the session, cleanup avoids stopping or restoring over that source.
+- Diagnostic checks include FFmpeg H.264 and (if enabled) AAC encoders. Errors are classified using stable codes rather than raw exception text. Manual duration/channel inputs are range checked.
+- The release workflow requires runtime tests against the minimum HA version declared in HACS, Hassfest and HACS integration validation. The HACS Brands check is excluded because this is a custom repository, not a registered HA Brands integration. Real TVs are still required to validate A/V decoding, synchronization and source restoration; automated tests do not establish device compatibility.

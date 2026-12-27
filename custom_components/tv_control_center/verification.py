@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import aiohttp
 from .discovery import resolve, reachable
 from .dlna import discover, DLNAError
+from .ffmpeg_check import capabilities
 
 SERVICE='urn:schemas-upnp-org:service:AVTransport:1'
 
@@ -18,7 +19,10 @@ async def verify(hass, config):
     start=time.monotonic()
     tv=hass.states.get(config['tv'])
     details['stato_tv']=tv.state if tv else 'assente'
-    checks['ffmpeg']=bool(await hass.async_add_executor_job(shutil.which,'ffmpeg'))
+    executable=await hass.async_add_executor_job(shutil.which,'ffmpeg')
+    checks['ffmpeg']=bool(executable)
+    if executable:
+        checks['ffmpeg_capabilities']=await hass.async_add_executor_job(capabilities,executable,config.get('audio_enabled',True))
     try:
         resolved=await resolve(hass,config)
     except Exception:

@@ -9,7 +9,12 @@ concurrency:
   group: versioned-release
   cancel-in-progress: false
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+    permissions:
+      contents: read
   release:
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +26,6 @@ jobs:
           version=$(python3 -c 'import json; print(json.load(open("custom_components/tv_control_center/manifest.json"))["version"])')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           python3 -m compileall -q custom_components/tv_control_center
-          python3 -m unittest discover -s tests -v
           if gh release view "$version" >/dev/null 2>&1; then exit 0; fi
           target="$GITHUB_SHA"
           args=()

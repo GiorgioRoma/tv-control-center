@@ -32,3 +32,18 @@ def aggregate_metrics(results):
     codes=[v for v in codes if isinstance(v,int)]
     metrics['stop_http']=next((v for v in codes if v!=200),200 if codes else None)
     return metrics
+
+
+class EndpointClaims:
+    """Loop-local, nonblocking reservation shared by all scenarios."""
+    def __init__(self):
+        self._active = set()
+
+    def acquire(self, endpoint):
+        if endpoint in self._active:
+            return False
+        self._active.add(endpoint)
+        return True
+
+    def release(self, endpoint):
+        self._active.discard(endpoint)

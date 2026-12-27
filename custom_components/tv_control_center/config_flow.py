@@ -41,7 +41,11 @@ def validate(hass,values,manual=False):
                 if ip.is_unspecified or ip.is_multicast or ip.is_loopback or int(ip)==0xffffffff: raise ValueError()
                 data[key]=str(ip)
             except (ValueError,AttributeError): errors[key]='invalid_ip'
-        data['channel']=int(data['channel'])
+        try:
+            channel=int(data['channel'])
+            if not 1<=channel<=64 or channel!=float(data['channel']): raise ValueError()
+            data['channel']=channel
+        except (TypeError,ValueError,OverflowError): errors['channel']='invalid_number'
         return data,errors
     for key in ('name','from_state','to_state'):
         data[key]=data[key].strip()
@@ -55,7 +59,11 @@ def validate(hass,values,manual=False):
     data['tvs']=selected
     if selected: data['tv']=selected[0]
     if data['trigger'] in [data['camera'],*selected]: errors['trigger']='invalid_trigger'
-    data['duration']=int(data['duration'])
+    try:
+        duration=int(data['duration'])
+        if not 10<=duration<=120 or duration!=float(data['duration']): raise ValueError()
+        data['duration']=duration
+    except (TypeError,ValueError,OverflowError): errors['duration']='invalid_number'
     return data,errors
 
 class Steps:

@@ -1,0 +1,46 @@
+name: RC validation
+on:
+  push:
+    branches: [rc16-stabilization]
+  pull_request:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install minimum supported Home Assistant and FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          HA_VERSION=$(python -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')
+          python -m pip install "homeassistant==$HA_VERSION"
+      - name: Validate code and run regression tests on real HA runtime
+        run: |
+          set -euo pipefail
+          python -c 'import homeassistant; import custom_components.tv_control_center'
+          ffmpeg -version
+          ffprobe -version
+          python -m compileall -q custom_components/tv_control_center
+          python -m unittest discover -s tests -v
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+          # Custom repository; HA Brands registration is separate from functional validation.
+          ignore: brands

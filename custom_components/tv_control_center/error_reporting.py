@@ -5,14 +5,18 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
-VERSION='0.2.0-alpha.2.rc15'
+VERSION='0.2.0-alpha.2.rc16'
 # Stable source build identifier (not a self-referential Git commit).
-BUILD='tvcc-rc15-audio'
+BUILD='tvcc-rc16-stabilization'
 REPOSITORY='https://github.com/GiorgioRoma/tv-control-center'
 MAX_GROUPS=100
 CODES={
+ 'TV endpoint busy':('TV_ENDPOINT_BUSY','configuration'),
  'Duplicate TV endpoint':('DUPLICATE_TV_ENDPOINT','configuration'),
  'AVTransport discovery failed':('DLNA_DISCOVERY_FAILED','dlna'),
+ 'FFmpeg executable unavailable':('FFMPEG_MISSING','streaming'),
+ 'FFmpeg exited before buffer':('FFMPEG_EXITED','streaming'),
+ 'TV restoration failed':('TV_RESTORE_FAILED','dlna'),
  'buffer failed':('FFMPEG_BUFFER_TIMEOUT','streaming'),
  'Set URI failed':('DLNA_SET_URI_FAILED','dlna'),
  'TV transport HTTP error':('DLNA_HTTP_ERROR','dlna'),
@@ -28,7 +32,7 @@ CODES={
 }
 TYPES={'TimeoutError':'TIMEOUT','FileNotFoundError':'FILE_MISSING','JSONDecodeError':'INVALID_JSON','KeyError':'MISSING_SETTING','ClientConnectorError':'CONNECTION_FAILED','ConnectionRefusedError':'CONNECTION_FAILED'}
 SAFE_METRICS=('buffer_seconds','first_segment_seconds','playing_seconds','stop_http')
-CHECKS=('ffmpeg','risoluzione','porta_video','porta_dlna','avtransport','credenziali_manuali')
+CHECKS=('ffmpeg','ffmpeg_capabilities','risoluzione','porta_video','porta_dlna','avtransport','credenziali_manuali')
 
 def stamp():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
@@ -43,7 +47,7 @@ def classify(exc):
     return TYPES.get(type(exc).__name__,'UNEXPECTED_ERROR'),'internal'
 
 def safe_frames(exc):
-    allowed={'audio.py','multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
+    allowed={'restore.py','audio.py','multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
     frames=[]
     tb=exc.__traceback__
     while tb:
