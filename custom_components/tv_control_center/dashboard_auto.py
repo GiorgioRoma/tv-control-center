@@ -4,6 +4,7 @@ import os
 import tempfile
 from pathlib import Path
 from .dashboard import generate
+from .dashboard_panel import register_panel, FILENAME
 
 async def refresh(hass):
     lock = hass.data.setdefault("tv_control_center_dashboard_lock", asyncio.Lock())
@@ -12,7 +13,7 @@ async def refresh(hass):
 
 async def _refresh(hass):
     result = await generate(hass)
-    path = Path(hass.config.path('tv_control_center_dashboard.yaml'))
+    path = Path(hass.config.path(FILENAME))
     def write():
         tmp = None
         try:
@@ -29,4 +30,5 @@ async def _refresh(hass):
     except asyncio.CancelledError:
         await job
         raise
+    result["sidebar_status"] = await register_panel(hass)
     return result

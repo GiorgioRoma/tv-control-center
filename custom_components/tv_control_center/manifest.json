@@ -1,6 +1,9 @@
 {
   "domain": "tv_control_center",
   "name": "TV Control Center",
+  "after_dependencies": [
+    "lovelace"
+  ],
   "codeowners": [
     "@GiorgioRoma"
   ],

@@ -28,7 +28,7 @@ Audio is enabled by default, including existing scenarios. Toggle Audio telecame
 
 ## RC16: stabilization
 
-- Dashboard YAML is generated with real registered entity IDs and correctly formatted error Markdown. Updates are serialized and written atomically. The integration owns only `tv_control_center_dashboard.yaml`; it never rewrites users’ Lovelace configuration. To show it in the sidebar with YAML mode, merge this dashboard entry into your existing `lovelace: dashboards:` configuration and restart Home Assistant:
+- Dashboard YAML is generated with real registered entity IDs and correctly formatted error Markdown. Updates are serialized and written atomically. The integration owns only `tv_control_center_dashboard.yaml`; it never rewrites users’ Lovelace configuration. It registers an administrator-only sidebar panel automatically when Lovelace is available, without replacing an existing panel. If automatic registration is unavailable, merge this dashboard entry into your existing `lovelace: dashboards:` configuration and restart Home Assistant:
 
   ```yaml
   lovelace:
@@ -38,10 +38,11 @@ Audio is enabled by default, including existing scenarios. Toggle Audio telecame
         title: TV Control Center
         icon: mdi:television
         show_in_sidebar: true
+        require_admin: true
         filename: tv_control_center_dashboard.yaml
   ```
 
-- Separate scenarios can run simultaneously on distinct resolved TV addresses. An address already reserved by another session is rejected with a stable diagnostic code; reservations are released only after session cleanup. Each TV still has an independent FFmpeg worker and network session; size your HA host accordingly.
+- Separate scenarios can run simultaneously on distinct resolved TV addresses. An address already reserved by another session is rejected with a stable diagnostic code; reservations are released only after session cleanup. TVs that use the identical stream URL and audio setting now share one reference-counted FFmpeg encoder. Each TV retains its independent HTTP/DLNA session, playback duration, cancellation and restoration. Different stream URLs or audio settings use separate workers. Encoder failure affects all its viewers; stopping one viewer does not stop the others. Size your HA host accordingly.
 - A supported AVTransport URL and transport state are captured before changing playback. After cleanup, restoration of playing, paused or stopped DLNA media is best-effort, without recording the previous URL or metadata. HDMI, tuner, apps, exact playback position and proprietary source restoration are not guaranteed. If the reported media URI changes during the session, cleanup avoids stopping or restoring over that source.
 - Diagnostic checks include FFmpeg H.264 and (if enabled) AAC encoders. Errors are classified using stable codes rather than raw exception text. Manual duration/channel inputs are range checked.
 - The release workflow requires runtime tests against the minimum HA version declared in HACS, Hassfest and HACS integration validation. The HACS Brands check is excluded because this is a custom repository, not a registered HA Brands integration. Real TVs are still required to validate A/V decoding, synchronization and source restoration; automated tests do not establish device compatibility.

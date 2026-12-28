@@ -27,7 +27,7 @@ jobs:
           python - <<'PYTHON'
           import homeassistant, json, pathlib, subprocess, sys
           root = pathlib.Path(homeassistant.__file__).parent / "components"
-          pending = ["camera", "stream", "media_player"]
+          pending = ["camera", "stream", "media_player", "lovelace", "frontend"]
           visited, requirements = set(), set()
           while pending:
               domain = pending.pop()

@@ -19,8 +19,8 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(args[args.index('-profile:a')+1],'aac_low')
         self.assertEqual(args[args.index('-ar')+1],'48000')
     def test_integration(self):
-        stream=(path.parent/'streaming.py').read_text()
-        self.assertIn("*audio_args(d.get('audio_enabled',True))",stream)
+        stream=(path.parent/'encoder.py').read_text()
+        self.assertIn("*audio_args(audio_enabled)",stream)
         self.assertNotIn("'-map','0:v:0','-an'",stream)
         self.assertIn("add('audio_enabled',bool,True)",(path.parent/'config_flow.py').read_text())
 if __name__=='__main__': unittest.main()

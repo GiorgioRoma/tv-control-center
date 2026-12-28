@@ -23,3 +23,30 @@ class HomeAssistantRuntime(unittest.IsolatedAsyncioTestCase):
                 response=await hass.services.async_call(DOMAIN,'generate_dashboard',{},blocking=True,return_response=True)
                 self.assertEqual(response['scenarios'],0)
                 await hass.async_stop(force=True)
+
+    async def test_generated_lovelace_panel_collision_and_refresh(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+        from homeassistant.core import HomeAssistant
+        from homeassistant.components import frontend
+        from homeassistant.components.lovelace.const import LOVELACE_DATA
+        from custom_components.tv_control_center.dashboard_panel import register_panel, URL_PATH, FILENAME
+        with tempfile.TemporaryDirectory() as tmp:
+            hass=HomeAssistant(tmp)
+            Path(tmp,FILENAME).write_text('title: TV Control Center\nviews: []\n')
+            dashboards={}
+            hass.data[LOVELACE_DATA]=SimpleNamespace(dashboards=dashboards)
+            existing=object()
+            dashboards[URL_PATH]=existing
+            self.assertEqual(await register_panel(hass),'existing_dashboard')
+            self.assertIs(dashboards[URL_PATH],existing)
+            del dashboards[URL_PATH]
+            with patch.object(frontend,'async_panel_exists',return_value=False), patch.object(frontend,'async_register_built_in_panel') as register:
+                self.assertEqual(await register_panel(hass),'registered')
+                own=dashboards[URL_PATH]
+                self.assertTrue(register.call_args.kwargs['require_admin'])
+                self.assertEqual(await register_panel(hass),'registered')
+                self.assertIs(dashboards[URL_PATH],own)
+                self.assertEqual(register.call_count,1)
+                self.assertEqual((await own.async_load(True))['title'],'TV Control Center')
+            await hass.async_stop(force=True)

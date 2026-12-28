@@ -8,6 +8,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .streaming import play, StreamError
+from .encoder import EncoderPool
 from .discovery import resolve, DiscoveryError
 from .verification import verify
 from .multi_tv import targets,target_config,summarize,aggregate_metrics,OFF_STATES,MAX_TVS, EndpointClaims
@@ -53,6 +54,7 @@ async def async_setup_entry(hass,entry):
     runtime['tv_results']={}
     selected=targets(d)[:MAX_TVS]
     claims=hass.data.setdefault(f'{DOMAIN}_endpoint_claims',EndpointClaims())
+    encoder_pool=hass.data.setdefault(f'{DOMAIN}_encoder_pool',EncoderPool())
     error_store=Store(hass,1,f'{DOMAIN}.{entry.entry_id}.errors')
     errors=await error_store.async_load()
     runtime['errors']=errors if isinstance(errors,dict) else {}
@@ -111,7 +113,7 @@ async def async_setup_entry(hass,entry):
                 credentials={}
                 if '_stream_source' not in resolved:
                     credentials=await hass.async_add_executor_job(lambda:json.loads(pathlib.Path(hass.config.path('.tv_control_center_credentials.json')).read_text()))
-                await asyncio.wait_for(play(resolved,credentials,metrics),timeout=float(d['duration'])+90)
+                await asyncio.wait_for(play(resolved,credentials,metrics,encoder_pool),timeout=float(d['duration'])+90)
                 item['status']='completed'
             except asyncio.CancelledError:
                 item['status']='stopped'; raise

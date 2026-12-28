@@ -47,7 +47,7 @@ def classify(exc):
     return TYPES.get(type(exc).__name__,'UNEXPECTED_ERROR'),'internal'
 
 def safe_frames(exc):
-    allowed={'restore.py','audio.py','multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
+    allowed={'encoder.py','dashboard_panel.py','restore.py','audio.py','multi_tv.py','dlna.py','streaming.py','discovery.py','verification.py','__init__.py','config_flow.py','error_reporting.py'}
     frames=[]
     tb=exc.__traceback__
     while tb:
